@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
 import bcrypt from "bcryptjs";
@@ -11,6 +12,20 @@ const JWT_SECRET = process.env.JWT_SECRET || "techstore-secret";
 
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
+app.use((req, _res, next) => {
+  if (req.url === "/api" || req.url.startsWith("/api/") || req.url.startsWith("/api?")) {
+    req.url = req.url.slice(4) || "/";
+    if (req.url.startsWith("?")) req.url = "/" + req.url;
+  }
+  next();
+});
+app.use(express.static(fileURLToPath(new URL("./dist", import.meta.url))));
+app.use((req, res, next) => {
+  if (req.method === "GET" && !req.originalUrl.startsWith("/api") && req.headers.accept?.includes("text/html")) {
+    return res.sendFile(fileURLToPath(new URL("./dist/index.html", import.meta.url)));
+  }
+  next();
+});
 
 const userSchema = new mongoose.Schema(
   {
@@ -365,3 +380,4 @@ await connectDatabase();
 app.listen(PORT, () => {
   console.log(`AUTOHAUS API http://localhost:${PORT} portida ishga tushdi`);
 });
+
