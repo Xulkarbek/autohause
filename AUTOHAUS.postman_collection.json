@@ -1,0 +1,55 @@
+{
+  "info": {
+    "name": "AUTOHAUS",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://autohause-6yh8.onrender.com/api" },
+    { "key": "token", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "photoUrl", "value": "https://example.com/car.jpg" }
+  ],
+  "item": [
+    {
+      "name": "List cars",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products" }
+    },
+    {
+      "name": "Get car",
+      "request": { "method": "GET", "url": "{{baseUrl}}/products/{{productId}}" }
+    },
+    {
+      "name": "Login",
+      "request": {
+        "method": "POST", "url": "{{baseUrl}}/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\"email\":\"\",\"password\":\"\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"] } }]
+    },
+    {
+      "name": "Create car",
+      "request": {
+        "method": "POST", "url": "{{baseUrl}}/products",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+        "body": { "mode": "raw", "raw": "{\"name\":\"Toyota Camry\",\"brand\":\"Toyota\",\"price\":425000000,\"category\":\"Sedan\",\"year\":2023,\"mileage\":\"19800 km\",\"engine\":\"2.5 l\",\"transmission\":\"Avtomat\",\"fuel\":\"Benzin\",\"drive\":\"Old\",\"product_img\":\"{{photoUrl}}\",\"images\":[\"{{photoUrl}}\"],\"description\":\"\"}" }
+      },
+      "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('productId', pm.response.json().product._id);"] } }]
+    },
+    {
+      "name": "Update car",
+      "request": {
+        "method": "PUT", "url": "{{baseUrl}}/products/{{productId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+        "body": { "mode": "raw", "raw": "{\"price\":425000000}" }
+      }
+    },
+    {
+      "name": "Delete car",
+      "request": {
+        "method": "DELETE", "url": "{{baseUrl}}/products/{{productId}}",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+      }
+    }
+  ]
+}

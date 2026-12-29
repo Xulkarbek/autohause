@@ -11,7 +11,7 @@ const PORT = Number(process.env.PORT || 3005);
 const JWT_SECRET = process.env.JWT_SECRET || "techstore-secret";
 
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: "10mb" }));
 app.use((req, _res, next) => {
   if (req.url === "/api" || req.url.startsWith("/api/") || req.url.startsWith("/api?")) {
     req.url = req.url.slice(4) || "/";
@@ -44,6 +44,15 @@ const productSchema = new mongoose.Schema(
     price: Number,
     category: String,
     product_img: String,
+    images: [String],
+    year: Number,
+    mileage: String,
+    engine: String,
+    transmission: String,
+    fuel: String,
+    drive: String,
+    description: String,
+    likes: { type: Number, default: 0 },
   },
   { timestamps: true },
 );
@@ -324,15 +333,44 @@ app.delete("/cart", requireAuth, (req, res) => {
   res.json({ cart: { items: [] } });
 });
 
+app.post(["/products", "/products/create"], requireAuth, requireAdmin, async (req, res) => {
+  if (!mongoConnected) return res.status(503).json({ message: "MongoDB is unavailable" });
+  const { name, brand, price, category, product_img, images, year, mileage, engine, transmission, fuel, drive, description, likes } = req.body;
+  if (!name || !brand || !category || !Number.isFinite(Number(price)) || Number(price) < 0)
+    return res.status(400).json({ message: "name, brand, category and a valid price are required" });
+  const photos = Array.isArray(images) ? images.filter(x => typeof x === "string") : [];
+  const product = await Product.create({ name, brand, price: Number(price), category, product_img: product_img || photos[0] || "", images: photos.length ? photos : product_img ? [product_img] : [], year, mileage, engine, transmission, fuel, drive, description, likes });
+  res.status(201).json({ product });
+});
+
+app.put("/products/:id", requireAuth, requireAdmin, async (req, res) => {
+  if (!mongoConnected) return res.status(503).json({ message: "MongoDB is unavailable" });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid product id" });
+  const allowed = ["name", "brand", "price", "category", "product_img", "images", "year", "mileage", "engine", "transmission", "fuel", "drive", "description", "likes"];
+  const updates = Object.fromEntries(allowed.filter(key => key in req.body).map(key => [key, req.body[key]]));
+  const product = await Product.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  res.json({ product });
+});
+
+app.delete("/products/:id", requireAuth, requireAdmin, async (req, res) => {
+  if (!mongoConnected) return res.status(503).json({ message: "MongoDB is unavailable" });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid product id" });
+  const product = await Product.findByIdAndDelete(req.params.id);
+  if (!product) return res.status(404).json({ message: "Product not found" });
+  res.json({ message: "Product deleted" });
+});
+
 app.get("/products", async (_req, res) => {
-  const products = mongoConnected ? await Product.find() : memoryProducts;
+  if (!mongoConnected) return res.status(503).json({ message: "MongoDB is unavailable" });
+  const products = await Product.find().sort({ createdAt: -1 });
   res.json({ products });
 });
 
 app.get("/products/:id", async (req, res) => {
-  const product = mongoConnected
-    ? await Product.findById(req.params.id)
-    : memoryProducts.find((item) => String(item._id) === req.params.id);
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ message: "Invalid product id" });
+  if (!mongoConnected) return res.status(503).json({ message: "MongoDB is unavailable" });
+  const product = await Product.findById(req.params.id);
   if (!product) return res.status(404).json({ message: "Mahsulot topilmadi" });
   res.json({ product });
 });
