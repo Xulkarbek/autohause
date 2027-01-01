@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { seoMiddleware } from "./seo.js";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import cors from "cors";
@@ -19,6 +20,7 @@ app.use((req, _res, next) => {
   }
   next();
 });
+app.use(seoMiddleware(() => mongoConnected ? Product : null));
 app.use(express.static(fileURLToPath(new URL("./dist", import.meta.url))));
 app.use((req, res, next) => {
   if (req.method === "GET" && !req.originalUrl.startsWith("/api") && req.headers.accept?.includes("text/html")) {
